@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark" dir="ltr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Projet | Smain Younes</title>
+    <meta name="description" content="Projet réalisé par Smain Younes, développeur fullstack Laravel.">
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+
+<nav>
+    <a href="index.html" class="nav-brand">SMAIN<span>.</span></a>
+    <div class="nav-links">
+        <a href="index.html#projets" class="text-link" data-ui="back">Projets</a>
+        <a href="index.html#contact" class="text-link" data-ui="contact">Contact</a>
+
+        <div class="lang-switcher">
+            <button class="lang-btn" id="current-lang-btn"><i class="fa-solid fa-globe"></i> FR</button>
+            <div class="lang-menu" id="lang-menu">
+                <button data-lang="fr">Français</button>
+                <button data-lang="en">English</button>
+                <button data-lang="ar">العربية</button>
+            </div>
+        </div>
+
+        <button id="theme-btn" class="theme-btn"><i class="fa-solid fa-moon"></i></button>
+    </div>
+</nav>
+
+<main class="container project-page" id="project-root"></main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <button class="lb-btn lb-close" id="lb-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    <button class="lb-btn lb-prev" id="lb-prev" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+    <img id="lb-img" alt="">
+    <p id="lb-caption"></p>
+    <button class="lb-btn lb-next" id="lb-next" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+
+<footer>
+    <p>© <span id="current_year"></span> SMAIN YOUNES.</p>
+</footer>
+
+<a href="https://wa.me/213552791423" class="whatsapp-btn" target="_blank" title="WhatsApp">
+    <i class="fab fa-whatsapp"></i>
+</a>
+
+<script src="assets/js/projects.js"></script>
+<script>
+    document.getElementById('current_year').textContent = new Date().getFullYear();
+    const html = document.documentElement;
+    const root = document.getElementById('project-root');
+    const slug = new URLSearchParams(location.search).get('p');
+    const index = PROJECTS.findIndex(p => p.slug === slug);
+    const esc = (t) => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    let lang = localStorage.getItem('preferredLang') || 'fr';
+    let shots = [];
+    let current = 0;
+
+    // Theme (shared with the home page)
+    const themeBtn = document.getElementById('theme-btn');
+    function setTheme(theme) {
+        html.setAttribute('data-theme', theme);
+        themeBtn.innerHTML = theme === 'dark' ? '<i class="fa-solid fa-moon"></i>' : '<i class="fa-solid fa-sun"></i>';
+        localStorage.setItem('preferredTheme', theme);
+    }
+    themeBtn.addEventListener('click', () => setTheme(html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'));
+    setTheme(localStorage.getItem('preferredTheme') || 'dark');
+
+    // Language menu
+    const langBtn = document.getElementById('current-lang-btn');
+    const langMenu = document.getElementById('lang-menu');
+    langBtn.addEventListener('click', (e) => { e.stopPropagation(); langMenu.classList.toggle('show'); });
+    document.addEventListener('click', (e) => { if (!langMenu.contains(e.target)) langMenu.classList.remove('show'); });
+    langMenu.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        lang = b.dataset.lang;
+        localStorage.setItem('preferredLang', lang);
+        langMenu.classList.remove('show');
+        render();
+    }));
+
+    function card(p, ui) {
+        const cover = p.images.length
+            ? `<div class="project-thumb"><img src="assets/projects/${p.slug}/${p.images[0][0]}" alt="${esc(p.title)}" loading="lazy"></div>`
+            : `<div class="project-icon-area"><i class="${p.icon}"></i></div>`;
+        return `<div class="project-card">
+            <a href="project.html?p=${p.slug}" class="card-cover">
+                <div class="browser-header"><div class="browser-dot"></div><div class="browser-dot"></div><div class="browser-dot"></div></div>
+                ${cover}
+            </a>
+            <div class="project-info">
+                <span class="project-badge">${esc(p[lang].type)}</span>
+                <h3>${esc(p.title)}</h3>
+                <a href="project.html?p=${p.slug}" class="project-link"><span>${esc(ui.view)}</span> <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>`;
+    }
+
+    function render() {
+        html.setAttribute('lang', lang);
+        html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+        langBtn.innerHTML = `<i class="fa-solid fa-globe"></i> ${lang.toUpperCase()}`;
+        const ui = PROJECT_UI[lang];
+        document.querySelector('[data-ui="back"]').textContent = { fr: 'Projets', en: 'Projects', ar: 'المشاريع' }[lang];
+        document.querySelector('[data-ui="contact"]').textContent = { fr: 'Contact', en: 'Contact', ar: 'اتصل بي' }[lang];
+
+        if (index === -1) {
+            root.innerHTML = `<a href="index.html#projets" class="back-link"><i class="fa-solid fa-arrow-left"></i> ${esc(ui.back)}</a><h1>${esc(ui.notFound)}</h1>`;
+            return;
+        }
+
+        const p = PROJECTS[index];
+        const t = p[lang];
+        document.title = `${p.title} | Smain Younes`;
+        document.querySelector('meta[name=description]').setAttribute('content', t.short);
+        shots = p.images.map(([file, caption, mobile]) => ({ src: `assets/projects/${p.slug}/${file}`, caption: caption[lang], mobile: !!mobile }));
+
+        let action;
+        if (p.status === 'product' && p.link) {
+            action = `<p class="status-note"><i class="fa-solid fa-circle-info"></i> ${esc(ui.note_product)}</p>`
+                + `<a href="${p.link}" target="_blank" rel="noopener" class="btn btn-primary">${esc(ui.productPage)} <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`
+                + `<a href="index.html#contact" class="btn btn-secondary">${esc(ui.demo)} <i class="fa-solid fa-arrow-right"></i></a>`;
+        } else if (p.status === 'live' && p.link) {
+            action = `<a href="${p.link}" target="_blank" rel="noopener" class="btn btn-primary">${esc(ui.visit)} <i class="fa-solid fa-arrow-up-right-from-square"></i></a>`;
+        } else {
+            action = `<p class="status-note"><i class="fa-solid fa-circle-info"></i> ${esc(ui['note_' + p.status])}</p>`
+                + (p.status === 'offline' ? '' : `<a href="index.html#contact" class="btn btn-secondary">${esc(ui.demo)} <i class="fa-solid fa-arrow-right"></i></a>`);
+        }
+
+        // Hero: the first desktop screenshot (a phone shot makes a poor banner).
+        const heroIndex = shots.findIndex(s => !s.mobile);
+        const hero = heroIndex >= 0
+            ? `<div class="hero-shot" data-shot="${heroIndex}"><img src="${shots[heroIndex].src}" alt="${esc(shots[heroIndex].caption)}"></div>`
+            : `<div class="hero-shot icon-only"><i class="${p.icon}"></i></div>`;
+
+        const prev = PROJECTS[(index - 1 + PROJECTS.length) % PROJECTS.length];
+        const next = PROJECTS[(index + 1) % PROJECTS.length];
+        const others = PROJECTS.filter(o => o !== p && o.kind === p.kind).slice(0, 3);
+
+        root.innerHTML = `
+            <a href="index.html#projets" class="back-link"><i class="fa-solid fa-arrow-left"></i> ${esc(ui.back)}</a>
+            <header class="project-head">
+                <div>
+                    <span class="hero-badge" style="display:inline-block">${esc(t.type)}</span>
+                    <h1>${esc(p.title)}</h1>
+                    <p class="lead">${esc(t.short)}</p>
+                </div>
+                <aside class="project-meta">
+                    <div class="meta-row"><span>${esc(ui.type)}</span><span>${esc(ui['kind_' + p.kind])}</span></div>
+                    <div class="meta-row"><span>${esc(ui.statusLabel)}</span><span>${esc(ui['status_' + p.status])}</span></div>
+                    <div class="meta-row"><span>${esc(ui.stack)}</span></div>
+                    <ul class="tag-list" style="margin:0">${p.tags.map(tag => `<li class="tag">${esc(tag)}</li>`).join('')}</ul>
+                    ${action}
+                </aside>
+            </header>
+
+            ${hero}
+
+            <section class="project-body">
+                <div>
+                    <h2>${esc(ui.overview)}</h2>
+                    ${t.body.map(par => `<p>${esc(par)}</p>`).join('')}
+                </div>
+                <div>
+                    <h2>${esc(ui.features)}</h2>
+                    <ul class="feature-list">${t.features.map(f => `<li><i class="fa-solid fa-check"></i><span>${esc(f)}</span></li>`).join('')}</ul>
+                </div>
+            </section>
+
+            ${shots.length > 1 ? `<section class="gallery-section">
+                <h2>${esc(ui.gallery)}</h2>
+                <div class="gallery">${shots.map((s, i) => `<figure class="${s.mobile ? 'mobile' : ''}" data-shot="${i}">
+                    <div class="shot"><img src="${s.src}" alt="${esc(s.caption)}" loading="lazy"></div>
+                    <figcaption>${esc(s.caption)}</figcaption>
+                </figure>`).join('')}</div>
+            </section>` : ''}
+
+            <section class="more-projects">
+                <h2>${esc(ui.more)}</h2>
+                <div class="projects-grid">${others.map(o => card(o, ui)).join('')}</div>
+                <div class="pager">
+                    <a href="project.html?p=${prev.slug}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> ${esc(prev.title)}</a>
+                    <a href="project.html?p=${next.slug}" class="btn btn-secondary">${esc(next.title)} <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </section>`;
+
+        root.querySelectorAll('[data-shot]').forEach(el => el.addEventListener('click', () => openLightbox(+el.dataset.shot)));
+    }
+
+    // Lightbox
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    const lbCaption = document.getElementById('lb-caption');
+    function show(i) {
+        current = (i + shots.length) % shots.length;
+        lbImg.src = shots[current].src;
+        lbImg.alt = lbCaption.textContent = shots[current].caption;
+    }
+    function openLightbox(i) { show(i); lb.classList.add('open'); document.body.style.overflow = 'hidden'; }
+    function closeLightbox() { lb.classList.remove('open'); document.body.style.overflow = ''; }
+    document.getElementById('lb-close').addEventListener('click', closeLightbox);
+    document.getElementById('lb-prev').addEventListener('click', (e) => { e.stopPropagation(); show(current - 1); });
+    document.getElementById('lb-next').addEventListener('click', (e) => { e.stopPropagation(); show(current + 1); });
+    lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+    document.addEventListener('keydown', (e) => {
+        if (!lb.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') show(current - 1);
+        if (e.key === 'ArrowRight') show(current + 1);
+    });
+
+    render();
+</script>
+</body>
+</html>
